@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Water-io | charity: water</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, Helvetica, sans-serif;
+}
+
+body{
+    overflow:hidden;
+    background:#FFF8E8;
+}
+
+/* ---------- START SCREEN ---------- */
+
+#startScreen{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:#FFC907;
+    text-align:center;
+}
+
+.logo{
+    font-size:4rem;
+    margin-bottom:20px;
+}
+
+#startScreen h1{
+    color:#1A1A1A;
+    max-width:700px;
+    margin-bottom:40px;
+    font-size:3rem;
+}
+
+#startBtn{
+    padding:20px 50px;
+    font-size:2rem;
+    border:none;
+    border-radius:12px;
+    background:#2E9DF7;
+    color:white;
+    cursor:pointer;
+    transition:.3s;
+}
+
+#startBtn:hover{
+    transform:scale(1.05);
+}
+
+/* ---------- GAME ---------- */
+
+#gameScreen{
+    display:none;
+    position:absolute;
+    inset:0;
+    background:#FFF8E8;
+}
+
+#hud{
+    height:90px;
+    background:#2E9DF7;
+    color:white;
+    display:flex;
+    align-items:center;
+    justify-content:space-around;
+    font-size:1.2rem;
+    font-weight:bold;
+}
+
+#playArea{
+    position:relative;
+    width:100%;
+    height:calc(100vh - 90px);
+    overflow:hidden;
+}
+
+/* Jerry Can */
+
+#player{
+    position:absolute;
+    width:70px;
+    height:90px;
+    font-size:65px;
+    pointer-events:none;
+    transform:translate(-50%,-50%);
+}
+
+/* Droplets */
+
+.droplet{
+    position:absolute;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+}
+
+.clean{
+    background:#3ABEFF;
+    clip-path:polygon(50% 0%,100% 60%,50% 100%,0% 60%);
+}
+
+.dirty{
+    background:#6B4F1D;
+    clip-path:polygon(50% 0%,100% 60%,50% 100%,0% 60%);
+}
+
+/* End Screen */
+
+#endScreen{
+    position:absolute;
+    inset:0;
+    background:rgba(0,0,0,.8);
+    display:none;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    z-index:100;
+}
+
+#endMessage{
+    font-size:4rem;
+    margin-bottom:20px;
+}
+
+#restartBtn{
+    padding:15px 40px;
+    border:none;
+    border-radius:10px;
+    font-size:1.5rem;
+    cursor:pointer;
+    background:#FFC907;
+}
+
+.legend{
+    display:flex;
+    gap:15px;
+}
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div id="startScreen">
+    <div class="logo">💧</div>
+    <h1>Help Us Bring Water To The World</h1>
+    <button id="startBtn">START NOW</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen">
+
+    <div id="hud">
+        <div>⏳ Time: <span id="timer">30</span>s</div>
+
+        <div class="legend">
+            <span>💧 Clean = +1</span>
+            <span>🟤 Dirty = -3</span>
+        </div>
+
+        <div>Score: <span id="score">0</span>/50</div>
+    </div>
+
+    <div id="playArea">
+        <div id="player">🛢️</div>
+    </div>
+</div>
+
+<!-- END SCREEN -->
+<div id="endScreen">
+    <h1 id="endMessage"></h1>
+    <button id="restartBtn">Play Again</button>
+</div>
+
+<script>
+const startBtn = document.getElementById("startBtn");
+const restartBtn = document.getElementById("restartBtn");
+
+const startScreen = document.getElementById("startScreen");
+const gameScreen = document.getElementById("gameScreen");
+const endScreen = document.getElementById("endScreen");
+
+const playArea = document.getElementById("playArea");
+const player = document.getElementById("player");
+
+const scoreDisplay = document.getElementById("score");
+const timerDisplay = document.getElementById("timer");
+const endMessage = document.getElementById("endMessage");
+
+let score = 0;
+let timeLeft = 30;
+let timerStarted = false;
+let timerInterval = null;
+let gameActive = false;
+
+/* ---------------- SOUND EFFECTS ---------------- */
+
+const audioCtx = new(window.AudioContext || window.webkitAudioContext)();
+
+function cleanSound(){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sine";
+    osc.frequency.value = 650;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    gain.gain.setValueAtTime(0.2,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioCtx.currentTime + .15
+    );
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + .15);
+}
+
+function dirtySound(){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+
+    osc.type = "sawtooth";
+    osc.frequency.value = 120;
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+
+    gain.gain.setValueAtTime(.2,audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.0001,
+        audioCtx.currentTime + .25
+    );
+
+    osc.start();
+    osc.stop(audioCtx.currentTime + .25);
+}
+
+/* ---------------- START GAME ---------------- */
+
+startBtn.addEventListener("click", () => {
+    startScreen.style.display = "none";
+    gameScreen.style.display = "block";
+
+    initializeGame();
+});
+
+function initializeGame(){
+
+    score = 0;
+    timeLeft = 30;
+    timerStarted = false;
+    gameActive = true;
+
+    scoreDisplay.textContent = score;
+    timerDisplay.textContent = timeLeft;
+
+    document.querySelectorAll(".droplet").forEach(d => d.remove());
+
+    spawnDroplets();
+}
+
+/* ---------------- TIMER ---------------- */
+
+function startTimer(){
+
+    if(timerStarted) return;
+
+    timerStarted = true;
+
+    timerInterval = setInterval(() => {
+
+        timeLeft--;
+        timerDisplay.textContent = timeLeft;
+
+        if(timeLeft <= 0){
+            endGame(false);
+        }
+
+    },1000);
+}
+
+/* ---------------- DROPLETS ---------------- */
+
+function spawnDroplets(){
+
+    for(let i=0;i<70;i++){
+
+        const droplet = document.createElement("div");
+
+        const dirty = Math.random() < 0.20;
+
+        droplet.classList.add("droplet");
+        droplet.classList.add(
+            dirty ? "dirty" : "clean"
+        );
+
+        droplet.dataset.type =
+            dirty ? "dirty" : "clean";
+
+        droplet.style.left =
+            Math.random() * (window.innerWidth-50) + "px";
+
+        droplet.style.top =
+            Math.random() * (window.innerHeight-170) + "px";
+
+        playArea.appendChild(droplet);
+    }
+}
+
+/* ---------------- MOVEMENT ---------------- */
+
+function movePlayer(x,y){
+
+    if(!gameActive) return;
+
+    player.style.left = x + "px";
+    player.style.top = y + "px";
+
+    startTimer();
+
+    checkCollisions();
+}
+
+document.addEventListener("mousemove",(e)=>{
+    movePlayer(
+        e.clientX,
+        e.clientY - 45
+    );
+});
+
+document.addEventListener("touchmove",(e)=>{
+
+    const touch = e.touches[0];
+
+    movePlayer(
+        touch.clientX,
+        touch.clientY - 45
+    );
+
+});
+
+/* ---------------- COLLISION ---------------- */
+
+function checkCollisions(){
+
+    const playerRect = player.getBoundingClientRect();
+
+    document.querySelectorAll(".droplet")
+    .forEach(drop => {
+
+        const dropRect =
+            drop.getBoundingClientRect();
+
+        if(
+            playerRect.left < dropRect.right &&
+            playerRect.right > dropRect.left &&
+            playerRect.top < dropRect.bottom &&
+            playerRect.bottom > dropRect.top
+        ){
+
+            if(drop.dataset.type === "clean"){
+                score += 1;
+                cleanSound();
+            }
+            else{
+                score -= 3;
+                dirtySound();
+            }
+
+            if(score < 0){
+                score = 0;
+            }
+
+            scoreDisplay.textContent = score;
+
+            drop.remove();
+
+            if(score >= 50){
+                endGame(true);
+            }
+        }
+    });
+}
+
+/* ---------------- END GAME ---------------- */
+
+function endGame(win){
+
+    gameActive = false;
+
+    clearInterval(timerInterval);
+
+    endScreen.style.display = "flex";
+
+    endMessage.textContent =
+        win ? "NICE JOB!" : "GAME OVER";
+}
+
+/* ---------------- RESTART ---------------- */
+
+restartBtn.addEventListener("click", ()=>{
+
+    clearInterval(timerInterval);
+
+    endScreen.style.display = "none";
+    gameScreen.style.display = "none";
+    startScreen.style.display = "flex";
+});
+</script>
+
+</body>
+</html><!-- END SCREEN -->
+<div id="endScreen">
+    <h1 id="endMessage"></h1>
+
+    <!-- Donation CTA (hidden by default) -->
+    <div id="donationCTA" style="display:none;">
+        <h2>Help Bring Clean Water to More Communities</h2>
+
+        <p class="cta-subheader">
+            100% of public donations go directly to water projects.
+        </p>
+
+        <a
+            href="https://www.charitywater.org/donate"
+            target="_blank"
+            class="donateBtn"
+        >
+            Donate Now
+        </a>
+    </div>
+
+    <button id="restartBtn">Play Again</button>
+</div>
