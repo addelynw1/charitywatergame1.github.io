@@ -4,8 +4,17 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Water-io | charity: water</title>
+<link rel="stylesheet" href="style.css">
 
 <style>
+:root{
+    --primary:#FFC700;
+    --secondary:#00A19D;
+    --background:#E8FFFB;
+    --surface:#FFFFFF;
+    --text:#10212A;
+}
+
 *{
     margin:0;
     padding:0;
@@ -15,7 +24,8 @@
 
 body{
     overflow:hidden;
-    background:#FFF8E8;
+    background:var(--background);
+    color:var(--text);
 }
 
 /* ---------- START SCREEN ---------- */
@@ -27,20 +37,41 @@ body{
     flex-direction:column;
     justify-content:center;
     align-items:center;
-    background:#FFC907;
+    background:var(--secondary);
     text-align:center;
+    padding-top:60px;
 }
 
 .logo{
-    font-size:4rem;
+    display:flex;
+    align-items:center;
+    gap:0.9rem;
     margin-bottom:20px;
+    color:#FFC700;
+    font-size:3rem;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+}
+
+.logo-mark{
+    display:inline-flex;
+    width:3rem;
+    height:3rem;
+    align-items:center;
+    justify-content:center;
+    border-radius:50%;
+    background:#FFFFFF;
+    color:#00A19D;
+    box-shadow:0 0 0 4px rgba(255,199,0,.4);
 }
 
 #startScreen h1{
-    color:#1A1A1A;
+    color:#FFFFFF;
     max-width:700px;
     margin-bottom:40px;
     font-size:3rem;
+    font-weight:700;
 }
 
 #startBtn{
@@ -48,8 +79,8 @@ body{
     font-size:2rem;
     border:none;
     border-radius:12px;
-    background:#2E9DF7;
-    color:white;
+    background:var(--primary);
+    color:var(--text);
     cursor:pointer;
     transition:.3s;
 }
@@ -64,18 +95,23 @@ body{
     display:none;
     position:absolute;
     inset:0;
-    background:#FFF8E8;
+    background:#FDF7E3;
+    padding-top:60px;
 }
 
 #hud{
     height:90px;
-    background:#2E9DF7;
+    background:var(--secondary);
     color:white;
     display:flex;
     align-items:center;
     justify-content:space-around;
     font-size:1.2rem;
-    font-weight:bold;
+    font-weight:700;
+}
+
+#hud div{
+    font-weight:700;
 }
 
 #playArea{
@@ -91,9 +127,16 @@ body{
     position:absolute;
     width:70px;
     height:90px;
-    font-size:65px;
     pointer-events:none;
     transform:translate(-50%,-50%);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+#player svg{
+    width:100%;
+    height:100%;
 }
 
 /* Droplets */
@@ -106,7 +149,7 @@ body{
 }
 
 .clean{
-    background:#3ABEFF;
+    background:#00A19D;
     clip-path:polygon(50% 0%,100% 60%,50% 100%,0% 60%);
 }
 
@@ -120,7 +163,7 @@ body{
 #endScreen{
     position:absolute;
     inset:0;
-    background:rgba(0,0,0,.8);
+    background:rgba(0,161,157,.92);
     display:none;
     flex-direction:column;
     justify-content:center;
@@ -132,6 +175,8 @@ body{
 #endMessage{
     font-size:4rem;
     margin-bottom:20px;
+    font-weight:700;
+    color:var(--primary);
 }
 
 #restartBtn{
@@ -140,20 +185,49 @@ body{
     border-radius:10px;
     font-size:1.5rem;
     cursor:pointer;
-    background:#FFC907;
+    background:var(--primary);
+    color:var(--text);
 }
 
 .legend{
     display:flex;
     gap:15px;
+    font-weight:700;
+}
+
+/* Header */
+
+header{
+    position:fixed;
+    top:0;
+    left:0;
+    right:0;
+    padding:12px 20px;
+    background:var(--secondary);
+    text-align:center;
+    z-index:1000;
+    box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+header .header-logo{
+    height:50px;
+    width:auto;
+    display:block;
 }
 </style>
 </head>
 <body>
 
+<header>
+    <img src="charitywater_logo_horizontal_AllWhite.png" alt="charity: water" class="header-logo">
+</header>
+
 <!-- START SCREEN -->
 <div id="startScreen">
-    <div class="logo">💧</div>
+    <div class="logo">
+        <span class="logo-mark">💧</span>
+        <span class="logo-text">charity: water</span>
+    </div>
     <h1>Help Us Bring Water To The World</h1>
     <button id="startBtn">START NOW</button>
 </div>
@@ -173,13 +247,32 @@ body{
     </div>
 
     <div id="playArea">
-        <div id="player">🛢️</div>
+        <div id="player" aria-label="charity water jerry can">
+            <img src="jerry_can_yellow.png" alt="charity water jerry can" class="player-image">
+        </div>
     </div>
 </div>
 
 <!-- END SCREEN -->
 <div id="endScreen">
     <h1 id="endMessage"></h1>
+
+    <div id="donationCTA" style="display:none;">
+        <h2>Help Bring Clean Water to More Communities</h2>
+
+        <p class="cta-subheader">
+            100% of public donations go directly to water projects.
+        </p>
+
+        <a
+            href="https://www.charitywater.org/donate"
+            target="_blank"
+            class="donateBtn"
+        >
+            Donate Now
+        </a>
+    </div>
+
     <button id="restartBtn">Play Again</button>
 </div>
 
@@ -197,6 +290,7 @@ const player = document.getElementById("player");
 const scoreDisplay = document.getElementById("score");
 const timerDisplay = document.getElementById("timer");
 const endMessage = document.getElementById("endMessage");
+const donationCTA = document.getElementById("donationCTA");
 
 let score = 0;
 let timeLeft = 30;
@@ -294,29 +388,26 @@ function startTimer(){
 
 /* ---------------- DROPLETS ---------------- */
 
+function createDroplet(dirty = false){
+    const areaRect = playArea.getBoundingClientRect();
+    const dropletSize = 30;
+    const maxLeft = Math.max(areaRect.width - dropletSize, 0);
+    const maxTop = Math.max(areaRect.height - dropletSize, 0);
+
+    const droplet = document.createElement("div");
+    droplet.classList.add("droplet");
+    droplet.classList.add(dirty ? "dirty" : "clean");
+    droplet.dataset.type = dirty ? "dirty" : "clean";
+    droplet.style.left = Math.random() * maxLeft + "px";
+    droplet.style.top = Math.random() * maxTop + "px";
+
+    playArea.appendChild(droplet);
+    return droplet;
+}
+
 function spawnDroplets(){
-
     for(let i=0;i<70;i++){
-
-        const droplet = document.createElement("div");
-
-        const dirty = Math.random() < 0.20;
-
-        droplet.classList.add("droplet");
-        droplet.classList.add(
-            dirty ? "dirty" : "clean"
-        );
-
-        droplet.dataset.type =
-            dirty ? "dirty" : "clean";
-
-        droplet.style.left =
-            Math.random() * (window.innerWidth-50) + "px";
-
-        droplet.style.top =
-            Math.random() * (window.innerHeight-170) + "px";
-
-        playArea.appendChild(droplet);
+        createDroplet(Math.random() < 0.20);
     }
 }
 
@@ -386,7 +477,9 @@ function checkCollisions(){
 
             scoreDisplay.textContent = score;
 
+            const isDirty = drop.dataset.type === "dirty";
             drop.remove();
+            createDroplet(isDirty);
 
             if(score >= 50){
                 endGame(true);
@@ -404,6 +497,7 @@ function endGame(win){
     clearInterval(timerInterval);
 
     endScreen.style.display = "flex";
+    donationCTA.style.display = "block";
 
     endMessage.textContent =
         win ? "NICE JOB!" : "GAME OVER";
@@ -416,32 +510,11 @@ restartBtn.addEventListener("click", ()=>{
     clearInterval(timerInterval);
 
     endScreen.style.display = "none";
+    donationCTA.style.display = "none";
     gameScreen.style.display = "none";
     startScreen.style.display = "flex";
 });
 </script>
 
 </body>
-</html><!-- END SCREEN -->
-<div id="endScreen">
-    <h1 id="endMessage"></h1>
-
-    <!-- Donation CTA (hidden by default) -->
-    <div id="donationCTA" style="display:none;">
-        <h2>Help Bring Clean Water to More Communities</h2>
-
-        <p class="cta-subheader">
-            100% of public donations go directly to water projects.
-        </p>
-
-        <a
-            href="https://www.charitywater.org/donate"
-            target="_blank"
-            class="donateBtn"
-        >
-            Donate Now
-        </a>
-    </div>
-
-    <button id="restartBtn">Play Again</button>
-</div>
+</html>

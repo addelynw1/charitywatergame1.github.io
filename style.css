@@ -1,0 +1,35 @@
+#donationCTA{
+    text-align:center;
+    max-width:600px;
+    margin:20px auto;
+}
+
+#donationCTA h2{
+    font-size:2rem;
+    margin-bottom:15px;
+    color:#FFFFFF;
+    font-weight:700;
+}
+
+.cta-subheader{
+    font-size:1.2rem;
+    margin-bottom:25px;
+    line-height:1.5;
+    color:#E6F7F5;
+}
+
+.donateBtn{
+    display:inline-block;
+    padding:18px 40px;
+    background:#FFC700;
+    color:#10212A;
+    font-weight:700;
+    text-decoration:none;
+    border-radius:10px;
+    font-size:1.2rem;
+    transition:.3s;
+}
+
+.donateBtn:hover{
+    transform:scale(1.05);
+}
